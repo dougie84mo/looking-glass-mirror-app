@@ -1,0 +1,764 @@
+scalar DateTime
+
+# Enumerations
+enum Role {
+  OWNER
+  MANAGER
+  STAFF
+}
+
+enum BusinessRole {
+  OWNER
+  MANAGER
+  EMPLOYEE
+  ADMIN
+}
+
+enum DeviceStatus {
+  ONLINE
+  OFFLINE
+  MAINTENANCE
+  ERROR
+}
+
+enum CommandType {
+  RESTART_KIOSK
+  REBOOT
+  SELF_TEST
+  MAINTENANCE_ON
+  MAINTENANCE_OFF
+  FACTORY_RESET
+}
+
+enum CommandStatus {
+  PENDING
+  DELIVERED
+  COMPLETED
+  FAILED
+}
+
+enum SubscriptionPlan {
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELED
+  UNPAID
+}
+
+enum BillingPeriod {
+  MONTHLY
+  ANNUAL
+}
+
+enum BusinessType {
+  BARBER
+  SALON
+  SPA
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+  RESCHEDULED
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum ActivityType {
+  APPOINTMENT_CREATED
+  APPOINTMENT_COMPLETED
+  APPOINTMENT_CANCELLED
+  TEAM_MEMBER_JOINED
+  CUSTOMER_REVIEW
+  DEVICE_STATUS_CHANGE
+  MILESTONE_REACHED
+  REVENUE_UPDATE
+}
+
+# Types
+type User {
+  id: ID!
+  email: String!
+  name: String!
+  businesses: [BusinessMembership!]!
+  lastActiveAt: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type BusinessMembership {
+  id: ID!
+  user: User!
+  business: Business!
+  role: BusinessRole!
+  joinedAt: DateTime!
+  isActive: Boolean!
+}
+
+type Business {
+  id: ID!
+  name: String!
+  type: BusinessType!
+  logoUrl: String
+  description: String
+  settings: BusinessSettings!
+  members: [BusinessMembership!]!
+  subscription: BusinessSubscription
+  devices: [Device!]!
+  locations: [Location!]!
+  appointments: [Appointment!]!
+  customers: [Customer!]!
+  services: [Service!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type BusinessSettings {
+  taxRate: Float!
+  tipPresets: [Float!]!
+  receiptFooter: String!
+  portfolioRetentionDays: Int!
+}
+
+# Legacy Tenant type (for backward compatibility)
+type Tenant {
+  id: ID!
+  businessName: String!
+  businessType: BusinessType!
+  logoUrl: String
+  settings: TenantSettings!
+  plan: SubscriptionPlan!
+  deviceLimit: Int!
+  createdAt: DateTime!
+}
+
+type TenantSettings {
+  taxRate: Float!
+  tipPresets: [Float!]!
+  receiptFooter: String!
+  portfolioRetentionDays: Int!
+}
+
+type Location {
+  id: ID!
+  tenantId: ID!
+  name: String!
+  address: Address!
+  phoneNumber: String!
+  timezone: String!
+  isActive: Boolean!
+  createdAt: DateTime!
+}
+
+type Address {
+  street: String!
+  city: String!
+  state: String!
+  zip: String!
+}
+
+type Device {
+  id: ID!
+  deviceId: String!
+  tenantId: ID
+  locationId: ID
+  name: String!
+  status: DeviceStatus!
+  publicKey: String!
+  firmwareVersion: String!
+  capabilities: DeviceCapabilities!
+  health: DeviceHealth!
+  claimedAt: DateTime
+  registeredAt: DateTime!
+  location: Location
+}
+
+type DeviceCapabilities {
+  camera: Boolean!
+  touchscreen: Boolean!
+  nfc: Boolean!
+}
+
+type DeviceHealth {
+  cpuUsage: Float!
+  memoryUsage: Float!
+  storageUsage: Float!
+  uptime: Int!
+  lastSeen: DateTime!
+}
+
+type DeviceCommand {
+  id: ID!
+  deviceId: ID!
+  issuedBy: ID!
+  command: CommandType!
+  reason: String
+  status: CommandStatus!
+  deliveredAt: DateTime
+  completedAt: DateTime
+  errorMessage: String
+  createdAt: DateTime!
+  issuer: User
+}
+
+type Service {
+  id: ID!
+  businessId: ID!
+  name: String!
+  description: String
+  price: Float!
+  duration: Int!
+  category: String
+  isActive: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type BusinessSubscription {
+  id: ID!
+  business: Business!
+  plan: SubscriptionPlan!
+  status: SubscriptionStatus!
+  billingPeriod: BillingPeriod!
+  currentPeriodStart: DateTime!
+  currentPeriodEnd: DateTime!
+  cancelAtPeriodEnd: Boolean!
+  trialEndsAt: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Appointment {
+  id: ID!
+  business: Business!
+  customer: Customer!
+  employee: User!
+  service: Service!
+  location: Location!
+  startTime: DateTime!
+  endTime: DateTime!
+  duration: Int!
+  status: AppointmentStatus!
+  notes: String
+  price: Float!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Customer {
+  id: ID!
+  business: Business!
+  name: String!
+  email: String
+  phone: String
+  notes: String
+  appointments: [Appointment!]!
+  totalAppointments: Int!
+  totalSpent: Float!
+  lastVisit: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Invitation {
+  id: ID!
+  business: Business!
+  inviterUser: User!
+  email: String!
+  role: BusinessRole!
+  inviteCode: String!
+  token: String!
+  expiresAt: DateTime!
+  acceptedAt: DateTime
+  status: InvitationStatus!
+  createdAt: DateTime!
+}
+
+type InvitationPreview {
+  businessId: ID!
+  businessName: String!
+  businessType: BusinessType!
+  logoUrl: String
+  inviterName: String!
+  role: BusinessRole!
+  expiresAt: DateTime!
+}
+
+type ActivityItem {
+  id: ID!
+  business: Business!
+  type: ActivityType!
+  title: String!
+  description: String
+  actorId: ID
+  actorName: String
+  relatedId: ID
+  createdAt: DateTime!
+}
+
+type DashboardData {
+  todayAppointments: Int!
+  todayRevenue: Float!
+  activeTeamMembers: Int!
+  satisfactionScore: Float!
+  onlineDevices: Int!
+  totalDevices: Int!
+  recentActivity: [ActivityItem!]!
+  topPerformers: [PerformerStats!]!
+}
+
+type PerformerStats {
+  employeeId: ID!
+  employeeName: String!
+  appointmentsCount: Int!
+  revenue: Float!
+}
+
+# Legacy type
+type BillingSubscription {
+  id: ID!
+  tenantId: ID!
+  stripeCustomerId: String!
+  stripeSubscriptionId: String!
+  plan: SubscriptionPlan!
+  status: String!
+  deviceLimit: Int!
+  currentPeriodStart: DateTime!
+  currentPeriodEnd: DateTime!
+  cancelAtPeriodEnd: Boolean!
+}
+
+# Error type
+type Error {
+  code: String!
+  message: String!
+}
+
+# Payload types
+type TenantPayload {
+  success: Boolean!
+  tenant: Tenant
+  errors: [Error!]
+}
+
+type LocationPayload {
+  success: Boolean!
+  location: Location
+  errors: [Error!]
+}
+
+type DevicePayload {
+  success: Boolean!
+  device: Device
+  errors: [Error!]
+}
+
+type ClaimDevicePayload {
+  success: Boolean!
+  device: Device
+  errors: [Error!]
+}
+
+type CommandPayload {
+  success: Boolean!
+  command: DeviceCommand
+  errors: [Error!]
+}
+
+type UserPayload {
+  success: Boolean!
+  user: User
+  errors: [Error!]
+}
+
+type InvitePayload {
+  success: Boolean!
+  user: User
+  errors: [Error!]
+}
+
+type OnboardingPayload {
+  success: Boolean!
+  tenant: Tenant
+  user: User
+  errors: [Error!]
+}
+
+type ServicePayload {
+  success: Boolean!
+  service: Service
+  errors: [Error!]
+}
+
+type SubscriptionPayload {
+  success: Boolean!
+  subscription: BillingSubscription
+  errors: [Error!]
+}
+
+type BusinessSubscriptionPayload {
+  success: Boolean!
+  subscription: BusinessSubscription
+  errors: [Error!]
+}
+
+type DeletePayload {
+  success: Boolean!
+  errors: [Error!]
+}
+
+type BusinessPayload {
+  success: Boolean!
+  business: Business
+  membership: BusinessMembership
+  errors: [Error!]
+}
+
+type MembershipPayload {
+  success: Boolean!
+  membership: BusinessMembership
+  errors: [Error!]
+}
+
+type AppointmentPayload {
+  success: Boolean!
+  appointment: Appointment
+  errors: [Error!]
+}
+
+type CustomerPayload {
+  success: Boolean!
+  customer: Customer
+  errors: [Error!]
+}
+
+type InvitationPayload {
+  success: Boolean!
+  invitation: Invitation
+  errors: [Error!]
+}
+
+type JoinBusinessPayload {
+  success: Boolean!
+  business: Business
+  membership: BusinessMembership
+  errors: [Error!]
+}
+
+# Input types
+input CreateBusinessInput {
+  name: String!
+  type: BusinessType!
+  logoUrl: String
+  description: String
+  locationName: String!
+  locationStreet: String!
+  locationCity: String!
+  locationState: String!
+  locationZip: String!
+  locationPhone: String!
+  timezone: String!
+}
+
+input UpdateBusinessInput {
+  name: String
+  logoUrl: String
+  description: String
+}
+
+input InviteTeamMemberInput {
+  businessId: ID!
+  email: String!
+  role: BusinessRole!
+}
+
+input CreateAppointmentInput {
+  businessId: ID!
+  customerId: ID!
+  employeeId: ID!
+  serviceId: ID!
+  locationId: ID!
+  startTime: DateTime!
+  notes: String
+}
+
+input UpdateAppointmentInput {
+  startTime: DateTime
+  status: AppointmentStatus
+  notes: String
+}
+
+input AppointmentFilters {
+  status: AppointmentStatus
+  employeeId: ID
+  customerId: ID
+  startDate: DateTime
+  endDate: DateTime
+}
+
+input CreateCustomerInput {
+  businessId: ID!
+  name: String!
+  email: String
+  phone: String
+  notes: String
+}
+
+input UpdateCustomerInput {
+  name: String
+  email: String
+  phone: String
+  notes: String
+}
+
+input CreateSubscriptionInput {
+  businessId: ID!
+  plan: SubscriptionPlan!
+  billingPeriod: BillingPeriod!
+  paymentMethodId: String!
+}
+
+# Legacy input (kept for backward compatibility)
+input OnboardingInput {
+  businessName: String!
+  businessType: BusinessType!
+  logoUrl: String
+  locationName: String!
+  locationStreet: String!
+  locationCity: String!
+  locationState: String!
+  locationZip: String!
+  locationPhone: String!
+  timezone: String!
+  plan: SubscriptionPlan!
+}
+
+input CreateTenantInput {
+  businessName: String!
+  businessType: BusinessType!
+  logoUrl: String
+}
+
+input UpdateTenantInput {
+  businessName: String
+  businessType: BusinessType
+  logoUrl: String
+}
+
+input BusinessSettingsInput {
+  taxRate: Float
+  tipPresets: [Float!]
+  receiptFooter: String
+  portfolioRetentionDays: Int
+}
+
+input CreateLocationInput {
+  name: String!
+  street: String!
+  city: String!
+  state: String!
+  zip: String!
+  phoneNumber: String!
+  timezone: String
+}
+
+input UpdateLocationInput {
+  name: String
+  street: String
+  city: String
+  state: String
+  zip: String
+  phoneNumber: String
+  timezone: String
+  isActive: Boolean
+}
+
+input ClaimDeviceInput {
+  deviceId: String!
+  provisioningToken: String!
+  locationId: ID!
+  deviceName: String
+}
+
+input UpdateDeviceInput {
+  name: String
+  locationId: ID
+  status: DeviceStatus
+}
+
+input IssueCommandInput {
+  deviceId: ID!
+  command: CommandType!
+  reason: String
+}
+
+input InviteEmployeeInput {
+  email: String!
+  name: String!
+  role: Role!
+  locationIds: [ID!]
+}
+
+input CreateServiceInput {
+  businessId: ID!
+  name: String!
+  description: String
+  price: Float!
+  duration: Int!
+  category: String
+}
+
+input UpdateServiceInput {
+  name: String
+  description: String
+  price: Float
+  duration: Int
+  category: String
+  isActive: Boolean
+}
+
+type Invoice {
+  id: ID!
+  date: Int!
+  amount: Float!
+  status: String!
+  pdfUrl: String
+}
+
+# Query root
+type Query {
+  # User & Context
+  me: User!
+  viewer: User!
+  myBusinesses: [BusinessMembership!]!
+  
+  # Business
+  business(id: ID!): Business
+  
+  # Legacy tenant support
+  tenant: Tenant!
+  
+  # Locations
+  locations(businessId: ID): [Location!]!
+  
+  # Devices
+  devices(businessId: ID, locationId: ID, status: DeviceStatus): [Device!]!
+  device(id: ID!): Device
+  deviceCommandHistory(deviceId: ID!, limit: Int): [DeviceCommand!]!
+  
+  # Team
+  employees(businessId: ID): [User!]!
+  teamMembers(businessId: ID!): [BusinessMembership!]!
+  
+  # Services
+  services(businessId: ID!): [Service!]!
+  service(id: ID!): Service
+  
+  # Appointments
+  appointments(businessId: ID!, filters: AppointmentFilters): [Appointment!]!
+  appointment(id: ID!): Appointment
+  
+  # Customers
+  customers(businessId: ID!): [Customer!]!
+  customer(id: ID!): Customer
+  searchCustomers(businessId: ID!, query: String!): [Customer!]!
+  
+  # Invitations
+  validateInviteCode(code: String!): InvitationPreview
+  myInvitations: [Invitation!]!
+  
+  # Subscription & Billing
+  subscription(businessId: ID): BillingSubscription!
+  businessSubscription(businessId: ID!): BusinessSubscription
+  invoices: [Invoice!]!
+  
+  # Dashboard
+  dashboardData(businessId: ID!): DashboardData!
+  businessActivityFeed(businessId: ID!, limit: Int, offset: Int): [ActivityItem!]!
+}
+
+# Mutation root
+type Mutation {
+  # Business Management
+  createBusiness(input: CreateBusinessInput!): BusinessPayload!
+  updateBusiness(id: ID!, input: UpdateBusinessInput!): BusinessPayload!
+  
+  # Team Management
+  inviteTeamMember(input: InviteTeamMemberInput!): InvitationPayload!
+  joinBusinessByCode(inviteCode: String!): JoinBusinessPayload!
+  joinBusinessByToken(token: String!): JoinBusinessPayload!
+  removeTeamMember(businessId: ID!, userId: ID!): DeletePayload!
+  updateMemberRole(businessId: ID!, userId: ID!, role: BusinessRole!): MembershipPayload!
+  
+  # Appointment Management
+  createAppointment(input: CreateAppointmentInput!): AppointmentPayload!
+  updateAppointment(id: ID!, input: UpdateAppointmentInput!): AppointmentPayload!
+  cancelAppointment(id: ID!, reason: String): AppointmentPayload!
+  
+  # Customer Management
+  createCustomer(input: CreateCustomerInput!): CustomerPayload!
+  updateCustomer(id: ID!, input: UpdateCustomerInput!): CustomerPayload!
+  deleteCustomer(id: ID!): DeletePayload!
+  
+  # Service Management
+  createService(input: CreateServiceInput!): ServicePayload!
+  updateService(id: ID!, input: UpdateServiceInput!): ServicePayload!
+  deleteService(id: ID!): DeletePayload!
+  
+  # Subscription Management
+  createBusinessSubscription(input: CreateSubscriptionInput!): BusinessSubscriptionPayload!
+  updateBusinessSubscription(businessId: ID!, plan: SubscriptionPlan!): BusinessSubscriptionPayload!
+  cancelBusinessSubscription(businessId: ID!): BusinessSubscriptionPayload!
+  
+  # Legacy Onboarding (deprecated - kept for backward compatibility)
+  completeOnboarding(input: OnboardingInput!): OnboardingPayload!
+  
+  # Legacy Tenant
+  createTenant(input: CreateTenantInput!): TenantPayload!
+  updateTenant(input: UpdateTenantInput!): TenantPayload!
+  updateBusinessSettings(input: BusinessSettingsInput!): TenantPayload!
+  
+  # Location
+  createLocation(input: CreateLocationInput!): LocationPayload!
+  updateLocation(id: ID!, input: UpdateLocationInput!): LocationPayload!
+  deleteLocation(id: ID!): DeletePayload!
+  
+  # Device
+  claimDevice(input: ClaimDeviceInput!): ClaimDevicePayload!
+  updateDevice(id: ID!, input: UpdateDeviceInput!): DevicePayload!
+  unclaimDevice(id: ID!): DeletePayload!
+  
+  # Device commands
+  issueDeviceCommand(input: IssueCommandInput!): CommandPayload!
+  
+  # Legacy Employee (deprecated)
+  inviteEmployee(input: InviteEmployeeInput!): InvitePayload!
+  updateEmployeeRole(userId: ID!, role: Role!, locationIds: [ID!]): UserPayload!
+  removeEmployee(userId: ID!): DeletePayload!
+  
+  # Legacy Subscription
+  createSubscription(plan: SubscriptionPlan!, paymentMethodId: String!): SubscriptionPayload!
+  updateSubscription(plan: SubscriptionPlan!): SubscriptionPayload!
+  cancelSubscription: SubscriptionPayload!
+}
+
+# Subscription root
+type Subscription {
+  deviceStatusChanged(locationId: ID): Device!
+  deviceCommandUpdated(deviceId: ID!): DeviceCommand!
+}
